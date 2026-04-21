@@ -56,13 +56,14 @@ class HeatMapTilesProvider extends TileProvider {
     final gridOffset = size;
     final gridSize = size + gridOffset;
 
-    var gridLength = (gridSize / cellSize).ceil() + 2 + gridOffset.ceil();
-    List<List<DataPoint?>> grid =
-        List<List<DataPoint?>>.filled(gridLength, [], growable: true);
+    final gridLength = (gridSize / cellSize).ceil() + 2 + gridOffset.ceil();
+    final grid = List.generate(
+      gridLength,
+      (_) => List<DataPoint?>.filled(gridLength, null),
+    );
 
     const crs = Epsg3857();
 
-    var localMin = 0.0;
     var localMax = 0.0;
     Point<double> tileOffset =
         Point(options.tileSize * coords.x, options.tileSize * coords.y);
@@ -77,8 +78,6 @@ class HeatMapTilesProvider extends TileProvider {
         var alt = point.intensity;
         final k = alt * v;
 
-        grid[y] = grid[y]
-          ..length = (gridSize / cellSize).ceil() + 2 + gridOffset.ceil();
         var cell = grid[y][x];
 
         if (cell == null) {
@@ -88,11 +87,21 @@ class HeatMapTilesProvider extends TileProvider {
           cell.merge(pixel.x, pixel.y, k);
         }
         localMax = math.max(cell!.z, localMax);
-        localMin = math.min(cell.z, localMin);
+      }
+    }
 
-        if (bounds.contains(point.latLng)) {
-          filteredData.add(DataPoint(pixel.x, pixel.y, k));
+    if (localMax == 0) {
+      return filteredData;
+    }
+
+    for (final row in grid) {
+      for (final cell in row) {
+        if (cell == null) {
+          continue;
         }
+        filteredData.add(
+          DataPoint(cell.x, cell.y, cell.z / localMax),
+        );
       }
     }
 

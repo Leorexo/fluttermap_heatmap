@@ -25,7 +25,7 @@ class GrayScaleHeatMapPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     if (min == null || max == null) {
       min = 0;
-      max = 2;
+      max = 1;
     }
 
     final paint = Paint()..color = const Color.fromRGBO(0, 0, 0, 1);
